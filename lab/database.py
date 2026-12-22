@@ -235,3 +235,24 @@ def create_read_only_viewer(connection):
     connection.execute("GRANT USAGE ON SCHEMA public TO viewer")
     connection.execute("GRANT SELECT ON ALL TABLES IN SCHEMA public TO viewer")
     return password
+
+
+def fetch_order_page(connection, order_ids):
+    query = """
+        SELECT order_id, p.code,
+               encode(d.cyphered_code, 'hex') AS det,
+               encode(r.cyphered_code, 'hex') AS rand,
+               encode(r.rand_key, 'hex') AS nonce,
+               encode(t.cyphered_code, 'hex') AS tagged,
+               encode(t.rand_key, 'hex') AS tagged_nonce,
+               encode(t.tag, 'hex') AS tag
+        FROM orders_plain p
+        JOIN orders_det d USING (order_id)
+        JOIN orders_rand r USING (order_id)
+        JOIN orders_tag t USING (order_id)
+        WHERE order_id = ANY(%s)
+        ORDER BY order_id
+    """
+    with connection.cursor(row_factory=dict_row) as cursor:
+        cursor.execute(query, (order_ids,))
+        return cursor.fetchall()

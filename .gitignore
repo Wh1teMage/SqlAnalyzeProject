@@ -7,4 +7,5 @@ __pycache__/
 .test-results/
 quick-results/
 rerun/
-.ruff_cache
+.ruff_cache/
+gui-results/

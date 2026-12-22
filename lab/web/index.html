@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Шифр • Лаборатория PostgreSQL</title>
+    <link rel="icon" href="/vault.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <div class="brand"><i data-icon="layers"></i>Шифр<span>Lab</span></div>
+        <nav>
+          <button data-tab="search" class="active">
+            <i data-icon="search"></i>Поиск
+          </button>
+          <button data-tab="data"><i data-icon="db"></i>Данные</button>
+          <button data-tab="experiment">
+            <i data-icon="chart"></i>Эксперимент
+          </button>
+        </nav>
+        <div class="status" id="status">PostgreSQL</div>
+        <button
+          id="stop"
+          aria-label="Завершить сеанс"
+          title="Остановить PostgreSQL"
+        >
+          <i data-icon="power"></i>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="error" role="alert" hidden></div>
+      <div id="busy" role="status" hidden></div>
+      <section id="search">
+        <div class="hero">
+          <img src="/vault.svg" alt="" />
+          <h1>Поиск по зашифрованным данным</h1>
+          <p>
+            Сравните, как четыре способа хранения влияют на поиск заказов в
+            PostgreSQL.
+          </p>
+          <form id="form">
+            <label
+              >Код клиента
+              <div class="field">
+                <i data-icon="search"></i
+                ><input
+                  id="code"
+                  value="C042"
+                  maxlength="4"
+                  required
+                  pattern="[a-zA-Z0-9]{4}"
+                  title="Четыре латинские буквы или цифры"
+                  autocomplete="off"
+                /></div
+            ></label>
+            <label
+              >Заказов в таблице<select id="size">
+                <option value="1000">1 000</option>
+                <option value="10000" selected>10 000</option>
+                <option value="100000">100 000</option>
+              </select></label
+            >
+            <label
+              >Повторов<select id="repeats">
+                <option>1</option>
+                <option selected>3</option>
+                <option>10</option>
+                <option>30</option>
+              </select></label
+            >
+            <button class="primary">Найти <i data-icon="arrow"></i></button>
+          </form>
+          <div class="presets">
+            <button data-code="C042">C042 · Частый</button
+            ><button data-code="C017">C017 · Редкий</button
+            ><button data-code="C099">C099 · Нет в базе</button>
+          </div>
+        </div>
+        <div id="results" hidden>
+          <div class="line">
+            <h2>Сравнение методов</h2>
+            <span id="verified"></span>
+            <div class="switch">
+              <button data-metric="median_ms" class="active">Время</button
+              ><button data-metric="fetched">Получено строк</button>
+            </div>
+          </div>
+          <div class="card" id="comparison"></div>
+          <div class="line">
+            <h2 id="found"></h2>
+            <button class="link" id="show">
+              Смотреть заказы <i data-icon="arrow"></i>
+            </button>
+          </div>
+          <p id="summary"></p>
+        </div>
+      </section>
+      <section id="data" hidden>
+        <div class="line">
+          <h1>Данные заказов</h1>
+          <div class="switch">
+            <button id="all">Все заказы</button><button id="filtered"></button>
+          </div>
+        </div>
+        <p>
+          Цветом отмечены повторы на этой странице. Показаны первые 12 символов.
+          Нажмите на заказ, чтобы сравнить полные значения и nonce.
+        </p>
+        <div class="card scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Заказ</th>
+                <th>Код</th>
+                <th>Детерм.</th>
+                <th>Вероятн.</th>
+                <th>С меткой</th>
+                <th>HMAC</th>
+              </tr>
+            </thead>
+            <tbody id="orders"></tbody>
+          </table>
+          <div class="pager">
+            <button id="back">← Назад</button><span id="pages"></span
+            ><button id="next">Далее →</button>
+          </div>
+        </div>
+        <h2>Повторы и объём хранения</h2>
+        <div class="card scroll"><table id="storage"></table></div>
+        <p class="note">
+          Размер таблицы включает индексы. Два последних поля относятся к одной
+          таблице orders_tag.
+        </p>
+      </section>
+      <section id="experiment" hidden>
+        <h1>Серия измерений</h1>
+        <p>
+          Полный эксперимент из курсовой работы или короткая проверка на
+          выбранном наборе данных.
+        </p>
+        <div class="card settings">
+          <h2>Параметры эксперимента</h2>
+          <div class="controls">
+            <label
+              >Заказов в таблице<select id="batch">
+                <option value="0">10 000 и 100 000</option>
+                <option value="1000">1 000</option>
+                <option value="10000">10 000</option>
+                <option value="100000">100 000</option>
+              </select></label
+            >
+            <label
+              >Повторов<select id="rounds">
+                <option>1</option>
+                <option>3</option>
+                <option>10</option>
+                <option selected>30</option>
+              </select></label
+            >
+            <button id="run" class="primary">
+              <i data-icon="play"></i>Запустить
+            </button>
+          </div>
+          <p id="estimate"></p>
+          <hr />
+          <h3>Что будет проверено</h3>
+          <p>
+            Для каждого метода программа найдёт один заказ (C017), 10 % заказов
+            (C042) и проверит отсутствующий код (C099). Номера заказов сверяются
+            с исходным списком.
+          </p>
+          <p>
+            При запуске таблицы и ключи создаются заново. Предыдущие отчёты
+            сохраняются в отдельных папках.
+          </p>
+          <div id="saved" hidden>
+            <h3 id="finished"></h3>
+            <a href="/report" target="_blank" rel="noopener" class="primary"
+              >Открыть отчёт ↗</a
+            >
+            <p id="path"></p>
+          </div>
+        </div>
+      </section>
+      <footer>
+        Локальный стенд PostgreSQL <span>Илюшин Д.Д. · БСБО-50-24</span>
+      </footer>
+    </main>
+    <dialog id="dialog">
+      <button id="close" aria-label="Закрыть">×</button>
+      <div id="detail"></div>
+    </dialog>
+  </body>
+</html>

@@ -10,5 +10,9 @@ if errorlevel 1 (
     ".venv\Scripts\python.exe" -m pip install -r requirements.txt
     if errorlevel 1 exit /b 1
 )
-".venv\Scripts\python.exe" main.py %*
+if "%~1"=="--gui" (
+    ".venv\Scripts\python.exe" -m lab.interface
+) else (
+    ".venv\Scripts\python.exe" main.py %*
+)
 exit /b %errorlevel%
