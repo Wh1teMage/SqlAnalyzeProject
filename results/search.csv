@@ -1,0 +1,25 @@
+﻿size,case,code,method,matches,fetched,median_ms,p95_ms,plan_type,server_ms,hit_blocks,read_blocks
+10000,rare,C017,plain,1,1,0.18814999999999998,0.411,Bitmap Heap Scan,0.012,3,0
+10000,rare,C017,det,1,1,0.21015,0.4043,Bitmap Heap Scan,0.016,3,0
+10000,rare,C017,rand,1,10000,26.8196,28.7704,Seq Scan,0.619,144,0
+10000,rare,C017,tag,1,1,0.22710000000000002,0.4054,Bitmap Heap Scan,0.017,3,0
+10000,common,C042,plain,1000,1000,0.94815,1.2137,Bitmap Heap Scan,0.144,57,0
+10000,common,C042,det,1000,1000,2.4057,3.1563,Bitmap Heap Scan,0.171,76,0
+10000,common,C042,rand,1000,10000,26.697650000000003,30.6544,Seq Scan,0.596,144,0
+10000,common,C042,tag,1000,1000,3.19435,3.7274,Bitmap Heap Scan,0.266,136,0
+10000,missing,C099,plain,0,0,0.17315,0.3381,Bitmap Heap Scan,0.01,2,0
+10000,missing,C099,det,0,0,0.20795,0.4332,Bitmap Heap Scan,0.011,2,0
+10000,missing,C099,rand,0,10000,26.60345,28.7556,Seq Scan,0.577,144,0
+10000,missing,C099,tag,0,0,0.2202,0.3717,Bitmap Heap Scan,0.015,2,0
+100000,rare,C017,plain,1,1,0.22415000000000002,0.4999,Bitmap Heap Scan,0.032,3,0
+100000,rare,C017,det,1,1,0.34835000000000005,0.4875,Bitmap Heap Scan,0.016,3,0
+100000,rare,C017,rand,1,100000,263.71065,273.0995,Seq Scan,6.289,976,0
+100000,rare,C017,tag,1,1,0.275,0.4757,Bitmap Heap Scan,0.02,3,0
+100000,common,C042,plain,10000,10000,6.68865,7.4482,Bitmap Heap Scan,1.406,550,0
+100000,common,C042,det,10000,10000,22.6337,26.4785,Bitmap Heap Scan,1.492,745,0
+100000,common,C042,rand,10000,100000,262.96975,307.8572,Seq Scan,6.075,976,0
+100000,common,C042,tag,10000,10000,28.72265,34.4991,Bitmap Heap Scan,2.194,1343,0
+100000,missing,C099,plain,0,0,0.28305,0.4379,Bitmap Heap Scan,0.012,2,0
+100000,missing,C099,det,0,0,0.26065,0.5072,Bitmap Heap Scan,0.014,2,0
+100000,missing,C099,rand,0,100000,263.9418,302.6217,Seq Scan,6.08,976,0
+100000,missing,C099,tag,0,0,0.2585,0.4756,Bitmap Heap Scan,0.017,2,0
