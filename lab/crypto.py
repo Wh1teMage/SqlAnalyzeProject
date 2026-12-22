@@ -1,54 +1,75 @@
-"""The client retains all keys. Different tables use independent keys."""
 import hmac
 import secrets
 
 from cryptography.hazmat.primitives.ciphers.aead import AESSIV
 
 
-class Client:
+def create_aes_siv_cipher():
+    key = AESSIV.generate_key(bit_length=512)
+    return AESSIV(key)
+
+
+class OrderEncryption:
     def __init__(self):
-        # AES-256-SIV uses a 512-bit composite key (RFC 5297).
-        self._det = AESSIV(AESSIV.generate_key(bit_length=512))
-        self._random = {m: AESSIV(AESSIV.generate_key(bit_length=512))
-                        for m in ("rand", "tag")}
-        self._token_key = secrets.token_bytes(32)
+        self.deterministic_cipher = create_aes_siv_cipher()
+        self.randomized_ciphers = {
+            "rand": create_aes_siv_cipher(),
+            "tag": create_aes_siv_cipher(),
+        }
+        self.search_key = secrets.token_bytes(32)
 
-    def deterministic(self, code: bytes) -> bytes:
-        return self._det.encrypt(code, None)
+    def encrypt_deterministically(self, code):
+        return self.deterministic_cipher.encrypt(code.encode("ascii"), None)
 
-    def token(self, code: bytes) -> bytes:
-        return hmac.digest(self._token_key, code, "sha256")
+    def calculate_search_tag(self, code):
+        return hmac.digest(self.search_key, code.encode("ascii"), "sha256")
 
-    def encode(self, method, order_id, code):
+    def prepare_order_for_storage(self, method, order_id, code):
         if method == "plain":
             return order_id, code
-        raw = code.encode("ascii")
-        if method == "det":
-            return order_id, self.deterministic(raw)
-        nonce = secrets.token_bytes(16)
-        # In AESSIV the last item of associated data carries the nonce.
-        ct = self._random[method].encrypt(raw, [nonce])
-        row = (order_id, ct, nonce)
-        return row + (self.token(raw),) if method == "tag" else row
 
-    def parameter(self, method, code):
+        if method == "det":
+            return order_id, self.encrypt_deterministically(code)
+
+        cipher = self.randomized_ciphers[method]
+        nonce = secrets.token_bytes(16)
+        ciphertext = cipher.encrypt(code.encode("ascii"), [nonce])
+
+        if method == "tag":
+            return order_id, ciphertext, nonce, self.calculate_search_tag(code)
+
+        return order_id, ciphertext, nonce
+
+    def prepare_search_parameters(self, method, code):
         if method == "plain":
             return (code,)
         if method == "det":
-            return (self.deterministic(code.encode("ascii")),)
+            return (self.encrypt_deterministically(code),)
         if method == "tag":
-            return (self.token(code.encode("ascii")),)
+            return (self.calculate_search_tag(code),)
         if method == "rand":
             return ()
-        raise ValueError(method)
+        raise ValueError(f"Unknown search method: {method}")
 
-    def matching_ids(self, method, code, rows):
-        # Every candidate is authenticated and checked, including HMAC hits.
+    def find_matching_order_ids(self, method, code, rows):
+        matching_ids = []
+        expected_code = code.encode("ascii")
+
         if method == "plain":
-            return [i for i, value in rows if value == code]
-        raw = code.encode("ascii")
+            for order_id, stored_code in rows:
+                if stored_code == code:
+                    matching_ids.append(order_id)
+            return matching_ids
+
         if method == "det":
-            decrypt = self._det.decrypt
-            return [i for i, ct in rows if decrypt(ct, None) == raw]
-        decrypt = self._random[method].decrypt
-        return [i for i, ct, nonce in rows if decrypt(ct, [nonce]) == raw]
+            for order_id, ciphertext in rows:
+                decrypted = self.deterministic_cipher.decrypt(ciphertext, None)
+                if decrypted == expected_code:
+                    matching_ids.append(order_id)
+            return matching_ids
+
+        cipher = self.randomized_ciphers[method]
+        for order_id, ciphertext, nonce in rows:
+            if cipher.decrypt(ciphertext, [nonce]) == expected_code:
+                matching_ids.append(order_id)
+        return matching_ids
