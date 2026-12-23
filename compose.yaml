@@ -1,0 +1,21 @@
+services:
+  lab:
+    image: shifrlab:1.0
+    build: .
+    init: true
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - reports:/app/gui-results
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    stop_grace_period: 90s
+
+volumes:
+  reports:

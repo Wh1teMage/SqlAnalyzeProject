@@ -1,6 +1,10 @@
+import io
 import json
+import os
 import re
+import signal
 import webbrowser
+import zipfile
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -139,7 +143,11 @@ class InterfaceHandler(BaseHTTPRequestHandler):
         )
 
     def local_request(self):
-        return self.headers.get("Host") == self.server.address
+        port = self.server.server_port
+        return self.headers.get("Host") in {
+            f"127.0.0.1:{port}",
+            f"localhost:{port}",
+        }
 
     def do_GET(self):
         if not self.local_request():
@@ -147,6 +155,14 @@ class InterfaceHandler(BaseHTTPRequestHandler):
         if self.path in FILES:
             name, mime = FILES[self.path]
             return self.send_content((WEB / name).read_bytes(), mime)
+        if self.path == "/results.zip" and self.server.lab.report:
+            folder = self.server.lab.report.parent
+            archive = io.BytesIO()
+            with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
+                for file in folder.iterdir():
+                    if file.is_file() and not file.is_symlink():
+                        output.write(file, file.name)
+            return self.send_content(archive.getvalue(), "application/zip")
         if self.path == "/report" and self.server.lab.report:
             return self.send_content(
                 self.server.lab.report.read_bytes(), "text/html"
@@ -181,17 +197,28 @@ class InterfaceHandler(BaseHTTPRequestHandler):
 def main():
     with database.open_temporary_database() as connection:
         database.create_order_tables(connection)
-        with ThreadingHTTPServer(("127.0.0.1", 0), InterfaceHandler) as server:
+        port = int(os.getenv("LAB_PORT", "0"))
+        host = "0.0.0.0" if port else "127.0.0.1"
+        with ThreadingHTTPServer((host, port), InterfaceHandler) as server:
             server.daemon_threads = False
             server.lab = SearchLab(connection)
-            server.address = f"127.0.0.1:{server.server_port}"
             server.lock = Lock()
             server.timeout = 1
             server.last_seen = monotonic()
             server.running = True
-            if not webbrowser.open(f"http://{server.address}/"):
+            url = f"http://127.0.0.1:{server.server_port}/"
+
+            def stop_server(signum, frame):
+                server.running = False
+
+            if port:
+                signal.signal(signal.SIGTERM, stop_server)
+                print(f"Open {url}")
+            elif not webbrowser.open(url):
                 raise RuntimeError("Не удалось открыть браузер")
-            while server.running and monotonic() - server.last_seen < 180:
+            while server.running:
+                if not port and monotonic() - server.last_seen > 180:
+                    break
                 server.handle_request()
 
 

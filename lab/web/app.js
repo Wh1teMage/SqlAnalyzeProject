@@ -83,7 +83,7 @@ async function runTask(message, action) {
   } catch (error) {
     $("error").textContent =
       error instanceof TypeError
-        ? "Нет связи с приложением. Запустите «Запуск.pyw» заново."
+        ? "Нет связи с приложением. Перезапустите приложение и обновите страницу."
         : error.message;
     $("error").hidden = false;
   } finally {
@@ -300,7 +300,7 @@ $("stop").onclick = async () => {
   await request("stop");
   stopped = true;
   document.body.innerHTML =
-    '<main class="wrap"><h1>Сеанс завершён</h1><p>Вкладку можно закрыть. Для новой проверки откройте «Запуск.pyw».</p></main>';
+    '<main class="wrap"><h1>Сеанс завершён</h1><p>Вкладку можно закрыть. Для новой проверки запустите приложение заново.</p></main>';
 };
 setInterval(() => {
   if (!stopped)

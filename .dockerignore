@@ -1,0 +1,9 @@
+*
+!main.py
+!requirements.txt
+!lab/
+!lab/**
+!sql/
+!sql/*.sql
+**/__pycache__/
+**/*.pyc
